@@ -1,0 +1,106 @@
+# 復元→Release ビルド→書式検証→テスト→win-x64 発行を scripts/verify.ps1 で一括実行する。
+# 署名用の拇印ファイル（scripts/signing-thumbprint.txt）はリポジトリにないため、CI では署名しない（D-040）。
+# v で始まるタグ（例: v1.0.3）を送ったときは、検証に通った発行物を zip にして GitHub のリリースに添付する。
+# タグの版は Directory.Build.props の <Version> と一致していなければならない。
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # PowerShell 5.1（shell: powershell）で実行する。スクリプトは 5.1 互換で書いてある
+      - name: verify.ps1
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\verify.ps1
+
+      - name: テスト結果をアップロード
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: artifacts/test-results
+          if-no-files-found: ignore
+
+      - name: 発行物をアップロード
+        uses: actions/upload-artifact@v7
+        with:
+          name: LoginVault-win-x64
+          path: artifacts/publish/win-x64
+          if-no-files-found: error
+
+  release:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    # リリースの作成と添付にだけ書き込み権限を与える
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: タグと版の一致を確認
+        id: version
+        shell: powershell
+        run: |
+          $tag = '${{ github.ref_name }}'
+          [xml]$props = Get-Content -LiteralPath Directory.Build.props -Raw -Encoding UTF8
+          $version = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if ("v$version" -ne $tag) {
+            Write-Host "::error::タグ $tag と Directory.Build.props の版 $version が一致しません"
+            exit 1
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: LoginVault-win-x64
+          path: publish
+
+      - name: zip にまとめる
+        shell: powershell
+        run: |
+          $zip = "LoginVault-${{ steps.version.outputs.version }}-win-x64.zip"
+          Compress-Archive -Path publish\* -DestinationPath $zip
+          Get-Item $zip | Format-List Name, Length
+
+      - name: リリースに添付
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $zip = "LoginVault-${{ steps.version.outputs.version }}-win-x64.zip"
+          # 再実行に備え、同じタグのリリースが既にあれば添付だけ差し替える
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber
+          }
+          else {
+            gh release create $tag $zip --title "Login Vault $tag" --generate-notes --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
