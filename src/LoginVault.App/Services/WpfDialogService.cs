@@ -56,6 +56,12 @@ public sealed class WpfDialogService : IDialogService
         return Task.FromResult(ShowModal(window) ? window.Request : null);
     }
 
+    public Task ShowAboutAsync()
+    {
+        ShowModal(new AboutWindow());
+        return Task.CompletedTask;
+    }
+
     public Task<string?> PickBackupDestinationAsync(string suggestedFileName)
     {
         var dialog = new SaveFileDialog

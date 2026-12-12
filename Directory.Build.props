@@ -31,7 +31,7 @@
     <Product>Login Vault</Product>
     <Company>sakurashita-sei</Company>
     <Authors>sakurashita-sei</Authors>
-    <Copyright>© 2026 sakurashita-sei (GitHub: @sakurashita-sei). All rights reserved.</Copyright>
+    <Copyright>© 2026 sakurashita-sei (GitHub: @sakurashita-sei). Licensed under the MIT License.</Copyright>
     <Version>1.0.3</Version>
     <SatelliteResourceLanguages>ja;en</SatelliteResourceLanguages>
   </PropertyGroup>

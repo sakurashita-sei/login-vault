@@ -40,6 +40,9 @@ public interface IDialogService
 
     Task<string?> PickBackupDestinationAsync(string suggestedFileName);
 
+    /// <summary>Shows the About dialog (product name, version, copyright, license, repository link).</summary>
+    Task ShowAboutAsync();
+
     /// <summary>Closes every open dialog without saving (used when the vault locks).</summary>
     void CloseAll();
 }

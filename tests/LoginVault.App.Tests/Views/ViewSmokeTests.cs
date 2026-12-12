@@ -128,6 +128,7 @@ public class ViewSmokeTests : IDisposable
                 new TextPromptWindow("タイトル", "メッセージ", "初期値"),
                 new ConfirmWindow("タイトル", "メッセージ", new[] { "詳細1", "詳細2" }, "実行", isDestructive: true, showCancel: true),
                 new SplashWindow(SplashModel()),
+                new AboutWindow(),
             };
             foreach (var dialog in dialogs)
             {

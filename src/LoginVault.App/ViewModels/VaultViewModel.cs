@@ -474,6 +474,10 @@ public sealed partial class VaultViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Shows the About dialog (ヘルプ → バージョン情報). Reads nothing from the vault.</summary>
+    [RelayCommand]
+    public Task ShowAboutAsync() => _dialogs.ShowAboutAsync();
+
     [RelayCommand]
     public async Task OpenSettingsAsync()
     {

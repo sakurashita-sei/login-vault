@@ -41,6 +41,10 @@
         <MenuItem x:Name="CaptureExclusionItem" Header="画面キャプチャから除外(_C)" IsCheckable="True" Click="CaptureExclusionItem_Click"
                   ToolTip="オンにすると、このアプリのウィンドウは画面共有・録画・スクリーンショットに写らなくなります（Windows 10 バージョン 2004 以降）。設定は保管庫の中に保存され、次回は解錠後に適用されます" />
       </MenuItem>
+      <!-- 製品名・版・著作権・ライセンス・リポジトリへのリンク（D-058） -->
+      <MenuItem Header="ヘルプ(_H)">
+        <MenuItem x:Name="AboutItem" Header="バージョン情報(_A)..." Command="{Binding ShowAboutCommand}" />
+      </MenuItem>
     </Menu>
 
     <!-- コマンドバー: 検索（先頭に虫めがね）、設定、ロック（メニューにもあるが、利用者の希望で右上にも置く。D-034） -->

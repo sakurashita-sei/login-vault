@@ -171,6 +171,8 @@ internal sealed class FakeDialogService : IDialogService
 
     public string? BackupDestinationAnswer { get; set; }
 
+    public int AboutCalls { get; private set; }
+
     public int CloseAllCalls { get; private set; }
 
     /// <summary>When set, <see cref="CloseAll"/> throws after counting the call (simulates a failure while closing dialogs).</summary>
@@ -212,6 +214,12 @@ internal sealed class FakeDialogService : IDialogService
     public Task<RestoreRequest?> ShowRestoreAsync() => Task.FromResult(RestoreAnswer);
 
     public Task<string?> PickBackupDestinationAsync(string suggestedFileName) => Task.FromResult(BackupDestinationAnswer);
+
+    public Task ShowAboutAsync()
+    {
+        AboutCalls++;
+        return Task.CompletedTask;
+    }
 
     public void CloseAll()
     {

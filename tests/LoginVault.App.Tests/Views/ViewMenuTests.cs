@@ -26,11 +26,13 @@ public class ViewMenuTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
+    private readonly FakeDialogService _dialogs = new();
+
     private async Task<VaultViewModel> CreateVaultAsync()
     {
         var time = new FakeTime();
         var lifecycle = new VaultLifecycle(new VaultFileStore(_fs, new VaultPaths(_dir.Path), time), time);
-        var shell = new ShellViewModel(lifecycle, new FakeDialogService(), new ClipboardGuard(new FakeClipboardDevice(), time, _ => Task.CompletedTask), new LockController(time, time), time, time);
+        var shell = new ShellViewModel(lifecycle, _dialogs, new ClipboardGuard(new FakeClipboardDevice(), time, _ => Task.CompletedTask), new LockController(time, time), time, time);
         await shell.InitializeVaultAsync(Password, Password);
         return shell.Vault!;
     }
@@ -152,6 +154,27 @@ public class ViewMenuTests : IDisposable
 
             Assert.Equal(new[] { "追加(_A)...", "編集(_E)...", "削除(_D)..." }, entries);
             return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public async Task HelpMenu_IsLast_AndAboutItemOpensTheAboutDialog()
+    {
+        // ヘルプ > バージョン情報（D-058）
+        var vault = await CreateVaultAsync();
+
+        await UiThread.InvokeAsync(async () =>
+        {
+            UiThread.EnsureApplication();
+            var view = new VaultView { DataContext = vault };
+            var topLevel = LogicalDescendants(view).OfType<Menu>().Single().Items.Cast<MenuItem>().Select(m => m.Header as string).ToArray();
+            Assert.Equal("ヘルプ(_H)", topLevel[^1]);
+
+            var about = Assert.IsType<MenuItem>(view.FindName("AboutItem"));
+            Assert.Equal("バージョン情報(_A)...", about.Header);
+            Click(about);
+            await UiThread.SettleAsync();
+            Assert.Equal(1, _dialogs.AboutCalls);
         });
     }
 
