@@ -116,7 +116,11 @@ public partial class App : Application
         // 自分のコピーの消去は、HWND が生きているウィンドウを閉じる時点で行う（OnExit では HWND が破棄済み）。
         // 閉じた後はハンドルを捨て、以後の試行は所有者なしでクリップボードを開く
         window.Closing += (_, _) => TryClearOwnClipboardContent();
-        window.Closed += (_, _) => ownerHandle = IntPtr.Zero;
+        window.Closed += (_, _) =>
+        {
+            ownerHandle = IntPtr.Zero;
+            ScreenCaptureExclusion.Shutdown();
+        };
         _clipboard = new ClipboardGuard(new Win32ClipboardDevice(() => ownerHandle), scheduler);
         var lockController = new LockController(clock, scheduler);
         var dialogs = new WpfDialogService(() => window, lockController.NotifyActivity);
@@ -161,6 +165,9 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // CLR 終了処理中に IME/TSF ウィンドウ（ATOK など）が破棄メッセージを送ってマネージドフックを再入させないよう、先にフックを外す
+        ScreenCaptureExclusion.Shutdown();
+
         // 終了時は自分のコピーが残っていればクリップボードを消去し、鍵を破棄する。
         // 消去の最初の試行は UI スレッド上で同期的に行われ、Busy 時の再試行だけがスレッドプールに移る（ClipboardGuard は UI 文脈に依存しない）
         try

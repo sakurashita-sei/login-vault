@@ -36,6 +36,9 @@ public static class ScreenCaptureExclusion
     /// <summary>The value most recently passed to <see cref="Apply"/>.</summary>
     public static bool IsEnabled { get; private set; }
 
+    /// <summary>True while the thread-local WH_CALLWNDPROC hook is installed.</summary>
+    public static bool IsHookInstalled => _hook != IntPtr.Zero;
+
     /// <summary>
     /// Remembers the choice and applies it to every top-level window of the calling thread (call on the UI thread of
     /// <paramref name="app"/>); while on, windows shown later on that thread are excluded before they appear.
@@ -60,6 +63,16 @@ public static class ScreenCaptureExclusion
             SetAffinity(hwnd, enabled);
             return true;
         }, IntPtr.Zero);
+    }
+
+    /// <summary>
+    /// Detaches the UI-thread hook before process exit so native teardown (such as IME/TSF window destruction after
+    /// the CLR begins shutting down) never invokes the managed hook callback and triggers a Fail Fast exception.
+    /// </summary>
+    public static void Shutdown()
+    {
+        IsEnabled = false;
+        RemoveHook();
     }
 
     /// <summary>Applies the current choice to one window (used by the Loaded fallback).</summary>
@@ -114,13 +127,14 @@ public static class ScreenCaptureExclusion
 
     private static void RemoveHook()
     {
-        if (_hook == IntPtr.Zero)
+        var hook = _hook;
+        if (hook == IntPtr.Zero)
         {
             return;
         }
 
-        _ = UnhookWindowsHookEx(_hook);
         _hook = IntPtr.Zero;
+        _ = UnhookWindowsHookEx(hook);
     }
 
     private static void RegisterLoadedFallback()

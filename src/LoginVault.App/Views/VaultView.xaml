@@ -62,7 +62,7 @@
       <Button Grid.Column="2" Content="ロック(_L)" Command="{Binding LockCommand}" ToolTip="今すぐロックします（Ctrl+L）" />
     </Grid>
 
-    <!-- 状態バー（右端は SF テーマだけの HUD 表示: 解錠中・保存形式） -->
+    <!-- 状態バー（右端に画面キャプチャ除外中インジケーターと、SF テーマだけの HUD 表示） -->
     <Border DockPanel.Dock="Bottom" Padding="16,8" Background="{DynamicResource FluentStatusBarBackgroundBrush}" BorderBrush="{DynamicResource FluentDividerBrush}" BorderThickness="0,1,0,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="{DynamicResource FluentHudVisibility}">
@@ -70,7 +70,18 @@
           <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource FluentAccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
           <TextBlock Text="UNLOCKED · vault.dat · AES-256-GCM" Style="{StaticResource FluentHudLabel}" Margin="0" VerticalAlignment="Center" />
         </StackPanel>
-        <StackPanel>
+        <Border x:Name="CaptureExclusionIndicator" DockPanel.Dock="Right"
+                Background="{DynamicResource FluentSubtleFillSelectedBrush}" BorderBrush="{DynamicResource FluentTagStrokeBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource FluentBadgeCornerRadius}" Padding="8,2" Margin="16,0,0,0" VerticalAlignment="Center"
+                Visibility="{Binding IsScreenCaptureExcluded, Converter={StaticResource BoolToVisibility}}"
+                AutomationProperties.Name="画面キャプチャから除外中"
+                ToolTip="画面共有・録画・スクリーンショットにこのアプリのウィンドウは写りません（「表示」メニューから切り替えられます）">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xED1A;" FontFamily="{StaticResource FluentIconFontFamily}" FontSize="12" Foreground="{DynamicResource FluentAccentTextBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="キャプチャ除外中" FontSize="12" Foreground="{DynamicResource FluentAccentTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource FluentBodyText}" Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" AutomationProperties.LiveSetting="Polite" />
           <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource FluentCriticalText}" Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}" AutomationProperties.LiveSetting="Assertive" />
           <TextBlock Text="保存中…" Style="{StaticResource FluentSecondaryText}" Visibility="{Binding IsSaving, Converter={StaticResource BoolToVisibility}}" />

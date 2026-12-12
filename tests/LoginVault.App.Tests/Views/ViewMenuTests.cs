@@ -90,6 +90,54 @@ public class ViewMenuTests : IDisposable
     }
 
     [Fact]
+    public async Task CaptureExclusionIndicator_InStatusBar_ShowsOnlyWhileExcluded()
+    {
+        var vault = await CreateVaultAsync();
+
+        await UiThread.InvokeAsync(async () =>
+        {
+            UiThread.EnsureApplication();
+            var view = new VaultView { DataContext = vault };
+            var indicator = Assert.IsType<Border>(view.FindName("CaptureExclusionIndicator"));
+            await UiThread.SettleAsync();
+            Assert.Equal(Visibility.Collapsed, indicator.Visibility);
+
+            await vault.ToggleScreenCaptureExclusionAsync();
+            await UiThread.SettleAsync();
+            Assert.Equal(Visibility.Visible, indicator.Visibility);
+
+            // 保存に失敗したときは表示のまま保たれる
+            _fs.FailReplace = true;
+            await vault.ToggleScreenCaptureExclusionAsync();
+            await UiThread.SettleAsync();
+            Assert.Equal(Visibility.Visible, indicator.Visibility);
+
+            // オフへの保存が成功すると非表示に戻る
+            _fs.FailReplace = false;
+            await vault.ToggleScreenCaptureExclusionAsync();
+            await UiThread.SettleAsync();
+            Assert.Equal(Visibility.Collapsed, indicator.Visibility);
+        });
+    }
+
+    [Fact]
+    public async Task CaptureExclusionIndicator_IsVisibleImmediatelyWhenOpenedWithExclusionEnabled()
+    {
+        var vault = await CreateVaultAsync();
+        await vault.ToggleScreenCaptureExclusionAsync();
+        Assert.True(vault.IsScreenCaptureExcluded);
+
+        await UiThread.InvokeAsync(async () =>
+        {
+            UiThread.EnsureApplication();
+            var view = new VaultView { DataContext = vault };
+            var indicator = Assert.IsType<Border>(view.FindName("CaptureExclusionIndicator"));
+            await UiThread.SettleAsync();
+            Assert.Equal(Visibility.Visible, indicator.Visibility);
+        });
+    }
+
+    [Fact]
     public async Task AccountMenu_OffersOnlyAddEditAndDelete()
     {
         // ID・パスワードのコピーと表示切替は一覧のカードのボタンで行う（メニューには置かない。D-046）

@@ -90,4 +90,33 @@ public class ScreenCaptureExclusionTests
             }
         });
     }
+
+    [Fact]
+    public void Shutdown_RemovesTheHook_SoLaterWindowsAreNotIntercepted()
+    {
+        UiThread.Invoke(() =>
+        {
+            UiThread.EnsureApplication();
+            var application = Application.Current!;
+            var shownAfterShutdown = OffScreenWindow();
+            try
+            {
+                ScreenCaptureExclusion.Apply(application, true);
+                Assert.True(ScreenCaptureExclusion.IsEnabled);
+                Assert.True(ScreenCaptureExclusion.IsHookInstalled);
+
+                ScreenCaptureExclusion.Shutdown();
+                Assert.False(ScreenCaptureExclusion.IsEnabled);
+                Assert.False(ScreenCaptureExclusion.IsHookInstalled);
+
+                shownAfterShutdown.Show();
+                Assert.Equal(false, ScreenCaptureExclusion.ReadWindowState(shownAfterShutdown));
+            }
+            finally
+            {
+                ScreenCaptureExclusion.Shutdown();
+                shownAfterShutdown.Close();
+            }
+        });
+    }
 }
